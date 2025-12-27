@@ -1,5 +1,5 @@
 import dataclasses
-from typing import List, Union, Literal, Tuple
+from typing import List, Union, Tuple
 
 from django.conf import settings
 from redis.client import Redis
