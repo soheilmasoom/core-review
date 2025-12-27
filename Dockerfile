@@ -1,4 +1,4 @@
-FROM hub.hamdocker.ir/library/python:3.10
+FROM python:3.10
 RUN apt update && apt -y install gettext
 WORKDIR /app
 ADD ./requirements.txt ./
