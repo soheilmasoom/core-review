@@ -1,0 +1,70 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environments
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Git
+.git/
+.gitignore
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Database
+*.sqlite3
+*.db
+
+# Media and Static (mounted as volumes)
+media/
+static/
+public/
+
+# Logs
+*.log
+logs/
+
+# Redis
+dump.rdb
+
+# Test coverage
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Docker
+Dockerfile
+docker-compose*.yml
+.dockerignore
+
+# Documentation
+*.md
+docs/
+
+# Firebase credentials
+firebase_credentials_base64.txt
+tmp*.json
+serviceAccountKey.json
+
+# OS
+.DS_Store
+Thumbs.db
