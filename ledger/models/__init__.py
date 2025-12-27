@@ -21,6 +21,7 @@ from .manual_transaction import ManualTransaction
 from .position import MarginPosition, MarginLeverage, MarginHistoryModel
 from .manual_trade import ManualTrade
 from .asset_alert import AssetAlert, AlertTrigger, BulkAssetAlert
+from .asset_alert_rule import AssetAlertRule
 from .withdraw_feedback import FeedbackCategory, WithdrawFeedback
 from .deposit_recovery import DepositRecoveryRequest
 from .token_rebrand import TokenRebrand

@@ -156,6 +156,10 @@ def get_base_coins():
     return IRT, USDT
 
 
+def get_symbol_parts(symbol: str):
+    return split_symbol(symbol)
+
+
 def get_coins_symbols(coins: List[str], only_base: str = None) -> List[str]:
     symbols = []
 

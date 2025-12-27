@@ -1,8 +1,14 @@
 import logging
+import math
+from dataclasses import dataclass
+from datetime import timedelta
+from decimal import Decimal
 
+from celery import shared_task
+from django.core.cache import cache
 from django.utils import timezone
 from accounts.models import Notification, User
-from ledger.models import CoinCategory, AssetAlert, BulkAssetAlert, AlertTrigger, Asset
+from ledger.models import CoinCategory, AssetAlert, BulkAssetAlert, AlertTrigger, Asset, AssetAlertRule
 from ledger.utils.external_price import BUY
 from ledger.utils.precision import get_symbol_presentation_price
 from ledger.utils.price import USDT_IRT, get_prices, get_symbol_parts, get_coins_symbols
@@ -45,9 +51,9 @@ class AlertData:
         return (self.user, self.asset) == (other.user, other.asset)
 
 
-def get_current_prices() -> dict:
+def get_current_prices(only_base=None) -> dict:
     coins = list(Asset.objects.values_list('symbol', flat=True))
-    symbols = get_coins_symbols(coins, only_base=Asset.USDT)
+    symbols = get_coins_symbols(coins, only_base=only_base or Asset.USDT)
     symbols.append(USDT_IRT)
 
     return get_prices(symbols, side=BUY)
@@ -244,6 +250,50 @@ def get_asset_alert_list(altered_coins: dict) -> set:
             ))
 
     return asset_alerts
+
+
+@shared_task(queue="notif-manager")
+def send_price_notifications():
+    from random import randint
+
+    now = timezone.now()
+    current_cycle_count = (now.hour * 60 + now.minute) // 5
+    current_cycle_prices = get_current_prices()
+
+    key = CACHE_PREFIX + str(current_cycle_count)
+    cache.set(key, current_cycle_prices, 3600 * 24 + 60 * 4)
+
+    past_five_minute_cycle = get_past_cycle_by_number(current_cycle_count - 1)
+    past_hour_cycle = get_past_cycle_by_number(current_cycle_count - 12)
+    past_three_hours_cycle = get_past_cycle_by_number(current_cycle_count - 12 * 3)
+    past_six_hours_cycle = get_past_cycle_by_number(current_cycle_count - 12 * 6)
+    past_twelve_hours_cycle = get_past_cycle_by_number(current_cycle_count - 12 * 12)
+    past_day_cycle = get_past_cycle_by_number(current_cycle_count + 2)
+
+    altered_coins = {
+        **get_altered_coins(past_five_minute_cycle, current_cycle_prices, current_cycle_count,
+                            interval=AlertTrigger.FIVE_MIN),
+        **get_altered_coins(past_hour_cycle, current_cycle_prices, current_cycle_count,
+                            interval=AlertTrigger.ONE_HOUR),
+        **get_altered_coins(past_three_hours_cycle, current_cycle_prices, current_cycle_count,
+                            interval=AlertTrigger.THREE_HOURS),
+        **get_altered_coins(past_six_hours_cycle, current_cycle_prices, current_cycle_count,
+                            interval=AlertTrigger.SIX_HOURS),
+        **get_altered_coins(past_twelve_hours_cycle, current_cycle_prices, current_cycle_count,
+                            interval=AlertTrigger.TWELVE_HOURS),
+        **get_altered_coins(past_day_cycle, current_cycle_prices, current_cycle_count,
+                            interval=AlertTrigger.ONE_DAY),
+    }
+
+    asset_alert_list = get_asset_alert_list(altered_coins)
+
+    send_notifications(asset_alert_list, altered_coins)
+
+    if randint(1, 100) < 10:
+        AlertTrigger.objects.filter(created__lte=timezone.now() - timedelta(days=10)).exclude(
+            is_chanel_changed=True,
+            is_triggered=True
+        ).delete()
 
 
 @shared_task(queue="notif-manager")
